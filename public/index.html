@@ -110,8 +110,8 @@
   .item-chip{ font-family:"IBM Plex Mono",monospace; font-size:10.5px; padding:1px 7px; border-radius:99px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--ink); white-space:nowrap; cursor:default; }
   .item-chip.esc{ border-color:var(--accent); color:var(--accent); background:transparent; }
   .item-desc{ font-style:italic; color:var(--ink-muted); font-size:13.5px; margin:4px 0 0; line-height:1.45; }
-  .item-efeito{ margin:8px 0 0; padding:6px 10px; border-left:3px solid var(--accent); background:var(--surface-2); border-radius:0 6px 6px 0; font-size:13.5px; line-height:1.5; }
-  .item-efeito b{ font-family:"Oswald",sans-serif; text-transform:uppercase; letter-spacing:.05em; font-size:11.5px; color:var(--accent); margin-right:4px; }
+  .item-efeito{ margin:8px 0 0; padding:8px 12px; background:var(--surface-2); border-radius:8px; font-size:13.5px; line-height:1.5; }
+  .item-efeito b{ display:block; font-family:"Rabisco Grosso",cursive; font-weight:400; font-synthesis:none; text-transform:none; letter-spacing:.01em; line-height:1.2; font-size:15px; color:var(--accent); margin:0 0 2px; }
   .item-card p{ max-width:none; }
   .item-nota{ margin:6px 0 0; font-size:12.5px; color:var(--ink-muted); line-height:1.45; }
   .item-nota b{ font-weight:600; }
@@ -210,8 +210,12 @@
   .char-card{
     background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
     padding:14px; box-shadow:var(--shadow); cursor:pointer; position:relative; overflow:hidden;
-    border-left:6px solid var(--camp-color, var(--accent));
   }
+  .char-card::after, .card.canto-camp::after, .mesa-lx .lx::after{ content:""; position:absolute; top:-1px; right:-1px; width:24px; height:24px; background:var(--camp-color, var(--accent)); border-top-right-radius:var(--radius); clip-path:polygon(0 0, 100% 0, 100% 100%); pointer-events:none; }
+  .card.canto-camp{ position:relative; }
+  .mesa-lx .lx{ position:relative; }
+  .mesa-lx .lx::after{ width:16px; height:16px; border-top-right-radius:8px; }
+  .char-card img.badge{ right:14px; top:14px; }
   .char-card:hover{ border-color:var(--border-strong); }
   .char-card h3{ color:var(--camp-color, var(--ink)); font-size:16px; margin-bottom:2px; }
   .char-card .camp-tag{ font-size:11px; color:var(--ink-muted); text-transform:uppercase; letter-spacing:.06em; }
@@ -278,8 +282,8 @@
   .tmod.tst-emp{ border-style:solid; border-color:var(--border); }
   .tmod.tst-emp.on{ border-color:var(--camp-color, var(--accent)); }
   .tst-pilha{ display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 14px; margin:4px 0 12px; padding:10px 14px;
-    background:var(--surface-2); border:1px solid var(--border-strong); border-left:5px solid var(--camp-color, var(--accent)); border-radius:var(--radius); }
-  .tst-pilha.assim{ border-left-color:var(--assim); }
+    background:var(--surface-2); border:1px solid var(--border-strong); border-radius:var(--radius); }
+  .tst-pilha.assim{ border-color:color-mix(in srgb, var(--assim) 55%, var(--border-strong)); }
   .tst-pilha-nome{ display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-width:0; font-family:"Oswald",sans-serif; font-weight:600; letter-spacing:.03em; font-size:15px; overflow-wrap:anywhere; }
   .tst-tag{ padding:1px 7px; border:1px solid var(--assim); border-radius:999px; font-size:11px; text-transform:uppercase; letter-spacing:.05em; }
   .tst-pilha-dados{ display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; }
@@ -317,10 +321,10 @@
   #avisos{ position:fixed; top:calc(10px + env(safe-area-inset-top,0px)); left:0; right:0; margin:0 auto; z-index:10050;
     display:flex; flex-direction:column; gap:8px; max-width:464px; padding:0 12px; box-sizing:border-box; pointer-events:none; }
   .aviso{ pointer-events:auto; display:flex; align-items:flex-start; gap:10px; padding:10px 10px 10px 14px;
-    background:var(--surface); color:var(--ink); border:1px solid var(--border-strong); border-left:5px solid var(--accent);
+    background:var(--surface); color:var(--ink); border:1px solid var(--border-strong);
     border-radius:var(--radius); box-shadow:0 6px 18px rgba(0,0,0,.28); font-size:14px; line-height:1.4; animation:aviso-in .18s ease-out; }
-  .aviso.erro{ border-left-color:var(--danger); }
-  .aviso.ok{ border-left-color:var(--good); }
+  .aviso.erro{ border-color:var(--danger); }
+  .aviso.ok{ border-color:var(--good); }
   .aviso span{ flex:1; min-width:0; overflow-wrap:anywhere; }
   .aviso button{ flex:none; width:28px; height:28px; padding:0; border:0; background:transparent; color:var(--ink-muted); font-size:20px; line-height:1; cursor:pointer; border-radius:var(--radius); }
   .aviso button:hover{ color:var(--ink); background:var(--surface-2); }
@@ -449,7 +453,8 @@
   .gm-xp .row{ gap:6px; flex-wrap:wrap; align-items:center; }
   .gm-xp input[type=number]{ width:64px; }
   .gm-xp select{ width:auto; flex:1 1 180px; }
-  .gm-xppc{ padding:6px 0 6px 10px; margin:0 0 8px; min-width:0; }
+  .gm-xppc{ position:relative; padding:8px 12px; margin:0 0 8px; min-width:0; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; }
+  .gm-xppc::after, .best-mesa-card::after{ content:""; position:absolute; top:-1px; right:-1px; width:18px; height:18px; background:var(--camp-color, var(--accent)); border-top-right-radius:8px; clip-path:polygon(0 0, 100% 0, 100% 100%); pointer-events:none; }
   .gm-xppc .evol-item{ flex-wrap:wrap; }
   .gm-xppc .evol-item > span:first-child{ min-width:0; flex:1 1 180px; overflow-wrap:anywhere; }
   .gm-xplista{ list-style:none; margin:4px 0 0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap:2px 22px; }
@@ -727,15 +732,15 @@
     .lx{ grid-template-columns:minmax(0,1fr) auto auto; }
     .lx-prev{ grid-column:1 / -1; grid-row:2; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
   }
-  .carac-prev{ margin-top:10px; padding:10px 12px; border:1px solid var(--border); border-left:3px solid var(--camp-color, var(--accent)); border-radius:8px; background:var(--surface-2); overflow-wrap:anywhere; }
+  .carac-prev{ margin-top:10px; padding:10px 12px; border-radius:8px; background:var(--surface-2); overflow-wrap:anywhere; }
+  .carac-prev-tit b{ font-family:"Rabisco Grosso",cursive; font-weight:400; font-synthesis:none; text-transform:none; letter-spacing:.01em; line-height:1.2; font-size:17px; color:var(--camp-color, var(--accent)); }
   .carac-prev p{ margin:4px 0 0; }
   .carac-prev-tit{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   .lx-sub{ margin:12px 0 6px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-muted); }
   .lx-sub:first-child{ margin-top:0; }
   .caixa{ position:absolute; z-index:55; display:flex; flex-direction:column; box-sizing:border-box;
-    background:var(--surface); color:var(--ink); border:1px solid var(--border-strong); border-left:5px solid var(--camp-color, var(--accent));
+    background:var(--surface); color:var(--ink); border:1px solid var(--border-strong);
     border-radius:10px; box-shadow:0 12px 32px rgba(0,0,0,.3); text-align:left; }
-  .caixa.lado-esquerda{ border-left-width:1px; border-right:5px solid var(--camp-color, var(--accent)); }
   .caixa.abaixo, .caixa.acima{ box-shadow:0 14px 40px rgba(0,0,0,.4); }
   .caixa.centro{ position:fixed; z-index:58; }
   .caixa-fundo{ position:fixed; inset:0; z-index:57; background:rgba(0,0,0,.45); }
@@ -762,7 +767,6 @@
   .caixa-corpo .item-topo .item-nome{ display:none; }
   .caixa-corpo .item-topo{ justify-content:flex-start; }
   .mesa-lx-img{ width:24px; height:24px; vertical-align:middle; margin-right:8px; }
-  .mesa-lx .lx{ border-left:5px solid var(--camp-color, var(--border)); }
   .cx-acoes{ display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
   .caixa.entra{ animation:caixaEntra .16s ease-out; }
   .caixa.entra.lado-esquerda{ animation-name:caixaEntraEsq; }
@@ -841,8 +845,6 @@
   .best-tipo-adapt{ color:var(--accent); }
   .best-tipo-abert{ color:var(--good); }
   .best-tipo-desg{ color:var(--danger); }
-  .best-ativ-adapt{ border-left:3px solid var(--accent); padding-left:8px; }
-  .best-ativ-abert{ border-left:3px solid var(--good); padding-left:8px; }
   .best-ativ-acoes{ display:inline-flex; gap:4px; margin-left:auto; }
   .best-represa{ display:inline-flex; align-items:center; gap:4px; font-size:12px; color:var(--ink-muted); background:var(--surface-2); border:1px dashed var(--border-strong); border-radius:6px; padding:1px 6px; }
   .best-desg{ margin-top:10px; padding:8px 10px; border:1px dashed var(--border-strong); border-radius:8px; }
@@ -873,10 +875,17 @@
   .best-mini:disabled{ opacity:.35; cursor:default; }
   .best-rolagem{ margin-top:8px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2); }
   .best-dado{ font-family:"IBM Plex Mono",monospace; font-size:12px; padding:2px 7px; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface); display:inline-flex; align-items:center; gap:4px; }
-  .best-cond{ margin-top:10px; padding:6px 10px; border-left:3px solid var(--danger); background:color-mix(in srgb, var(--danger) 6%, transparent); border-radius:0 6px 6px 0; }
+  .best-cond{ margin-top:10px; padding:8px 12px; background:var(--surface-2); border-radius:8px; }
+  .best-cond::before{ content:"Condicionantes"; display:block; font-family:"Rabisco Grosso",cursive; font-weight:400; font-synthesis:none; text-transform:none; letter-spacing:.01em; line-height:1.2; font-size:15px; color:var(--danger); margin:0 0 2px; }
+  .caixa[aria-label="Condicionantes"] .best-cond::before{ display:none; }
   .best-cond p, .best-ativ p{ margin:4px 0; font-size:13px; line-height:1.5; max-width:none; }
   .best-ativs{ margin-top:6px; }
-  .best-ativ{ padding:7px 0; border-bottom:1px solid var(--border); }
+  .best-ativ{ padding:7px 4px 7px 12px; border-bottom:1px dashed var(--border); }
+  /* títulos dos grupos de Ativações (26/11/2026): letra de rabisco + sublinhado à mão na cor do tipo, sem barra lateral */
+  .best-grupo-tit.best-ativ-tit{ display:inline-block; max-width:100%; margin:16px 0 4px; font-family:"Rabisco Grosso",cursive; font-weight:400; font-synthesis:none; text-transform:none; letter-spacing:.01em; font-size:19px; line-height:1.3; color:var(--danger); overflow-wrap:anywhere; }
+  .best-grupo-tit.best-ativ-tit.best-tipo-adapt{ color:var(--accent); }
+  .best-grupo-tit.best-ativ-tit.best-tipo-abert{ color:var(--good); }
+  .best-rabisco{ display:block; width:100%; height:7px; margin-top:-1px; opacity:.75; }
   .best-ativ:last-child{ border-bottom:none; }
   .best-ativ-cab{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
   .best-custo{ display:inline-flex; align-items:center; gap:6px; font-family:"IBM Plex Mono",monospace; font-size:12px; }
@@ -891,7 +900,7 @@
   .best-ficha{ margin-top:8px; padding-top:8px; border-top:1px dashed var(--border); }
   .best-mesa{ margin-top:12px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; }
   .best-mesa-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px; }
-  .best-mesa-card{ border:1px solid var(--border); border-left:4px solid var(--danger); border-radius:8px; padding:8px 12px; background:var(--surface); }
+  .best-mesa-card{ position:relative; --camp-color:var(--danger); border:1px solid var(--border); border-radius:8px; padding:8px 12px; background:var(--surface); }
   .best-mesa-card.compacto{ padding:4px 8px; margin-bottom:6px; }
   .best-mesa-card.compacto .best-enc-nome{ font-size:13.5px; }
   .best-mesa-card.compacto .best-cont{ margin:2px 0 4px; }
@@ -941,15 +950,11 @@
   .assim-soma b{ font-size:26px; color:var(--accent); }
   .assim-die.d6{ border-radius:8px; }
   .assim-tag.destaque{ background:var(--accent); }
-  .rollfeed-entry.destaque{ border-left:3px solid var(--accent); padding-left:8px; margin-left:-4px; background:linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 80%); }
-  tr.log-destaque td{ background:color-mix(in srgb, var(--accent) 9%, transparent); }
-  tr.log-destaque td:first-child{ box-shadow:inset 3px 0 0 var(--accent); }
+  .rollfeed-entry.destaque .rollfeed-entry-head b, tr.log-destaque td:nth-child(2) > b{ color:var(--accent); }
+  .rollfeed-entry.destaque .rollfeed-entry-head b::before, .rollfeed-entry.assim .rollfeed-entry-head b::before, tr.log-destaque td:nth-child(2) > b::before, tr.log-assim td:nth-child(2) > b::before{ content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:currentColor; margin-right:6px; vertical-align:middle; position:relative; top:-1px; }
   .assim-tag{ display:inline-block; font-family:"Oswald",sans-serif; font-size:10px; letter-spacing:.06em; text-transform:uppercase;
     background:var(--assim); color:#fff; padding:1px 6px; border-radius:3px; margin-right:4px; vertical-align:middle; }
-  .rollfeed-entry.assim{ border-left:3px solid var(--assim); padding-left:8px; margin-left:-4px;
-    background:linear-gradient(90deg, color-mix(in srgb, var(--assim) 14%, transparent), transparent 80%); }
-  tr.log-assim td{ background:color-mix(in srgb, var(--assim) 10%, transparent); }
-  tr.log-assim td:first-child{ box-shadow:inset 3px 0 0 var(--assim); }
+  .rollfeed-entry.assim .rollfeed-entry-head b, tr.log-assim td:nth-child(2) > b{ color:var(--assim); }
   .rollfeed-entry:last-child{ border-bottom:none; }
   .rollfeed-entry-head{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
   .rollfeed-entry-head b{ font-size:13px; }
@@ -1504,16 +1509,14 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
 .inicio-btn .ib-cor{ width:26px; height:26px; border-radius:6px; flex:none; background:var(--capa, var(--accent)); }
 /* Botões do Início com cara de botão (sem brilho): faixa na cor de destaque, seta,
    sombra sólida embaixo que some ao apertar. */
-.inicio-btn{ position:relative; border-left:4px solid var(--accent); padding-right:30px;
+.inicio-btn{ position:relative; border-color:var(--border-strong, var(--border)); padding-right:30px;
   box-shadow:0 3px 0 var(--border-strong, var(--border)); transition:transform .12s ease, box-shadow .12s ease, border-color .12s ease; }
 .inicio-btn::after{ content:"›"; position:absolute; right:12px; top:50%; transform:translateY(-50%);
   font-size:24px; line-height:1; color:var(--accent); font-weight:700; }
 .inicio-btn:hover{ transform:translateY(-2px); box-shadow:0 5px 0 var(--border-strong, var(--border)); border-color:var(--accent); }
 .inicio-btn:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--border-strong, var(--border)); }
-.inicio-btn:disabled{ cursor:default; opacity:.55; transform:none; box-shadow:0 3px 0 var(--border); border-left-color:var(--border-strong, var(--border)); }
+.inicio-btn:disabled{ cursor:default; opacity:.55; transform:none; box-shadow:0 3px 0 var(--border); }
 .inicio-btn:disabled::after{ content:none; }
-.inicio-btn[data-abrircmp]{ border-left-color:var(--capa, var(--accent)); }
-.inicio-btn.sem-fundo[data-abrircmp]{ border-left-color:var(--accent); }
 .inicio-btn .ib-cor.com-img, .ib-cor.com-img{ display:block; width:46px; height:32px; position:relative; overflow:hidden; border:1px solid var(--border); background:var(--surface-2, var(--surface)); }
 .ib-cor.com-img img{ display:block; width:100%; height:100%; object-fit:cover; pointer-events:none; user-select:none; }
 /* Miniatura na configuração da capa */
@@ -1917,7 +1920,8 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
 .trilha-oculta{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px; padding:5px 8px;
   border:1px dashed var(--border); border-radius:6px; }
 .trilha-oculta span{ min-width:0; overflow-wrap:anywhere; }
-.trilha-aviso{ font-size:12.5px; margin:8px 0 0; color:var(--ink); padding:6px 8px; border-left:3px solid var(--accent); background:var(--surface-2); }
+.trilha-aviso{ font-size:12.5px; margin:8px 0 0; color:var(--ink); padding:8px 10px; background:var(--surface-2); border-radius:8px; }
+.trilha-aviso::before{ content:"aviso"; display:block; font-family:"Rabisco Grosso",cursive; font-weight:400; font-synthesis:none; text-transform:none; letter-spacing:.01em; line-height:1.2; font-size:14px; color:var(--accent); margin:0 0 2px; }
 .trilha-painel button:focus-visible, .trilha-painel label:focus-within{ outline:3px solid var(--accent); outline-offset:2px; }
 </style>
 <script>
@@ -9194,7 +9198,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
       html += '<div class="card tight" style="border-color:var(--danger)"><p class="hint" style="margin:0;color:var(--danger)">Modo somente leitura: este link não tem permissão de edição.</p></div>';
     }
 
-    html += '<div class="card" style="border-left:6px solid '+(camp?camp.cor:'var(--accent)')+'">';
+    html += '<div class="card canto-camp" style="--camp-color:'+(camp?camp.cor:'var(--accent)')+'">';
     html += '<div class="row" style="justify-content:space-between">';
     html += '<div><h2 class="ficha-nome" style="margin-bottom:2px">'+esc(c.nomePersonagem||"Sem nome")+npcBadgeHtml(c)+'</h2><span class="camp-tag">'+(camp?esc(camp.nome)+' · ':'')+'jogador(a): <input type="text" data-jogador value="'+esc(c.nomeJogador)+'" placeholder="seu nome" style="width:140px;display:inline-block"></span>' +
       (caps.mode === "mesa" && ehMestre() && c.donoEmail ? ' <span class="hint">· vinculada a '+esc(c.donoEmail)+'</span>' : '') +
@@ -11648,7 +11652,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
   // no Painel do Assimilador.
   function miniFichaCard(c, soLeitura){
     var camp = campDe(c);
-    var cardStyle = (camp?'--camp-color:'+camp.cor+';':'')+'border-left:6px solid '+(camp?camp.cor:'var(--accent)')+';cursor:'+(soLeitura?'default':'pointer');
+    var cardStyle = (camp?'--camp-color:'+camp.cor+';':'')+'cursor:'+(soLeitura?'default':'pointer');
     var maxNivel = c.saudeMax != null ? c.saudeMax : (c.instintos ? saudePontosMax(c) : 1);
     return '<div class="char-card" style="'+cardStyle+'"'+(soLeitura?'':' data-mesaopen="'+esc(c.id)+'"')+'>' +
       (camp && camp.img ? '<img class="badge" src="'+esc(camp.img)+'" alt="">' : '') +
@@ -12223,7 +12227,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
       criadoEm:new Date().toISOString() };
   }
 
-  var BEST_TIPO_TIT = { ameaca:"Ativações de Ameaça", adapt:"Ativações de Adaptação", abert:"Aberturas (Sucesso)" };
+  var BEST_TIPO_TIT = { ameaca:"Ativações de Ameaça", adapt:"Ativações de Adaptação", abert:"Aberturas" };
   // Índice (1, 2, 3...) da fase atual de uma criatura com fases (Líder do Conselho).
   function bestFaseNum(cri, suc){
     if(!cri || !cri.fases) return 0;
@@ -12245,7 +12249,8 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
       if(enc && g.fase && faseNum && g.fase !== faseNum) return; // em cena: só a fase atual
       var tipo = g.tipo || "ameaca";
       var tit = g.titulo || (temTipos ? BEST_TIPO_TIT[tipo] : "");
-      if(tit) html += '<p class="best-grupo-tit best-tipo-'+tipo+'">'+esc(tit)+'</p>';
+      tit = String(tit).replace(/Aberturas \(Sucesso\)/g, "Aberturas"); // títulos antigos já salvos nas criaturas
+      if(tit) html += '<p class="best-grupo-tit best-ativ-tit best-tipo-'+tipo+'">'+esc(tit)+'<svg class="best-rabisco" viewBox="0 0 200 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5 C 20 1, 35 8, 55 4 S 90 1, 110 5 S 150 8, 170 3 S 192 5, 198 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></p>';
       g.itens.forEach(function(a, ai){
         var c = a.c||{}, temCusto = !!(c.s||c.a||c.p);
         var rep = enc ? bestRepresado(enc, gi, ai) : null;
@@ -12486,7 +12491,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
       var tipo = g.tipo || "ameaca";
       h += '<div class="best-ed-grupo best-ativ-'+tipo+'">' +
         '<div class="cfg-linha" style="border-top:0;padding-top:0">' +
-          '<div class="field"><label>Tipo</label><select data-bep="grupos.'+gi+'.tipo"><option value="ameaca"'+(tipo==="ameaca"?' selected':'')+'>Ativações de Ameaça</option><option value="adapt"'+(tipo==="adapt"?' selected':'')+'>Ativações de Adaptação</option><option value="abert"'+(tipo==="abert"?' selected':'')+'>Aberturas (Sucesso)</option></select></div>' +
+          '<div class="field"><label>Tipo</label><select data-bep="grupos.'+gi+'.tipo"><option value="ameaca"'+(tipo==="ameaca"?' selected':'')+'>Ativações de Ameaça</option><option value="adapt"'+(tipo==="adapt"?' selected':'')+'>Ativações de Adaptação</option><option value="abert"'+(tipo==="abert"?' selected':'')+'>Aberturas</option></select></div>' +
           campo("grupos."+gi+".titulo", "Título (opcional)", {ph:"usa o nome do tipo"}) + faseSel("grupos."+gi+".fase") + acoes("grupos", gi, c.grupos.length) +
         '</div>';
       (g.itens||[]).forEach(function(a, ai){
@@ -13431,7 +13436,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
       if(!pedidas.length && !compras.length) return;
       algum = true;
       var camp = campDe(c), saldo = xpSaldo(c);
-      html += '<div class="gm-xppc" style="border-left:4px solid '+(camp?camp.cor:'var(--accent)')+'">' +
+      html += '<div class="gm-xppc" style="--camp-color:'+(camp?camp.cor:'var(--accent)')+'">' +
         '<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:baseline">' +
           '<b>'+esc(c.nomePersonagem||"Sem nome")+(c.ehNpc?' <span class="hint" style="margin:0;font-weight:400">(NPC)</span>':'')+'</b>' +
           '<span class="hint" style="margin:0">gasto '+xpGasto(c)+' · disponível <b'+(saldo<0?' style="color:var(--danger)"':'')+'>'+saldo+'</b></span></div>';
@@ -13591,9 +13596,9 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
     } else {
       roster.forEach(function(c){
         var camp = campDe(c);
-        var cardStyle = (camp?'--camp-color:'+camp.cor+';':'')+'border-left:6px solid '+(camp?camp.cor:'var(--accent)')+';margin-bottom:12px;cursor:pointer';
+        var cardStyle = (camp?'--camp-color:'+camp.cor+';':'')+'margin-bottom:12px;cursor:pointer';
         var dobraId = "gmc_" + c.id, charFechado = !!state.collapsed[dobraId];
-        html += '<div class="card" style="'+cardStyle+'" data-gmopen="'+esc(c.id)+'">';
+        html += '<div class="card canto-camp" style="'+cardStyle+'" data-gmopen="'+esc(c.id)+'">';
         html += '<div class="gm-pc-cab"><div class="row" style="justify-content:space-between;align-items:flex-start">' +
           '<div><h3 style="color:'+(camp?camp.cor:'var(--ink)')+';font-size:17px;margin-bottom:2px">'+esc(c.nomePersonagem||"Sem nome")+npcBadgeHtml(c)+'</h3>' +
           '<span class="camp-tag">jogador(a): '+esc(c.nomeJogador||"não informado")+(camp?' · '+esc(camp.nome):(grupoLigado()?' · '+esc(grupoRotulo().toLowerCase())+' não definido':''))+'</span>' +
