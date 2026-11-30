@@ -625,6 +625,11 @@
   .badge-pill{ display:inline-block; padding:2px 8px; border-radius:99px; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
   .badge-pill.good{ background:rgba(76,122,76,.18); color:var(--good); }
   .badge-pill.warn{ background:rgba(162,58,58,.18); color:var(--danger); }
+  .assim-prot{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .assim-prot > span{ font-size:13px; color:var(--ink-muted); }
+  .assim-prot select{ flex:1 1 200px; min-width:0; width:auto; }
+  .assim-prot select.assim-prot-n{ flex:0 1 120px; }
+  .assim-prot-tag{ display:inline-block; font-size:12px; line-height:1.4; padding:2px 8px; border-radius:99px; background:var(--surface-2); color:var(--assim); border:1px solid var(--assim); }
 
   .aviso-fan{ flex:1 1 100%; margin:0; font-size:11.5px; line-height:1.5; color:var(--ink-muted); opacity:.9; }
   .aviso-fan b{ font-weight:600; }
@@ -735,6 +740,22 @@
   .carac-prev{ margin-top:10px; padding:10px 12px; border-radius:8px; background:var(--surface-2); overflow-wrap:anywhere; }
   .carac-prev-tit b{ font-family:"Rabisco Grosso",cursive; font-weight:400; font-synthesis:none; text-transform:none; letter-spacing:.01em; line-height:1.2; font-size:17px; color:var(--camp-color, var(--accent)); }
   .carac-prev p{ margin:4px 0 0; }
+  /* Características da campanha (homebrew), 29/11/2026 */
+  .cc-lista{ display:flex; flex-direction:column; gap:8px; }
+  .cc-item{ padding:10px 12px; border-radius:8px; background:var(--surface-2); overflow-wrap:anywhere; min-width:0; }
+  .cc-item .cc-top{ display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+  .cc-item .cc-top b{ font-family:"Rabisco Grosso",cursive; font-weight:400; font-synthesis:none; font-size:17px; line-height:1.2; color:var(--camp-color, var(--accent)); }
+  .cc-item p{ margin:4px 0 0; }
+  .cc-ed .field{ margin:0 0 10px; }
+  .cc-ed .cc-req{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:0 0 12px; }
+  .cc-ed .cc-alt{ display:flex; gap:6px; flex:1 1 200px; min-width:0; }
+  .cc-ed .cc-alt select{ flex:1 1 auto; min-width:0; width:auto; }
+  .cc-ed .cc-alt select.cc-min{ flex:0 0 64px; }
+  .cc-ed .cc-para{ display:flex; gap:6px 14px; flex-wrap:wrap; }
+  .cc-ed .cc-para label{ display:flex; align-items:center; gap:5px; text-transform:none; margin:0; font-size:13px; }
+  .cc-ed .cc-para input{ width:auto; }
+  .cc-ed .cc-ef{ display:flex; gap:6px; flex-wrap:wrap; }
+  .cc-ed .cc-ef select{ flex:1 1 160px; min-width:0; width:auto; }
   .carac-prev-tit{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   .lx-sub{ margin:12px 0 6px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-muted); }
   .lx-sub:first-child{ margin-top:0; }
@@ -6374,7 +6395,72 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
     c.xp = x;
     return real;
   }
-  function carDef(id){ return CARACTERISTICAS.filter(function(x){return x.id===id;})[0]; }
+  // ----- CARACTERÍSTICAS DA CAMPANHA (homebrew, 29/11/2026) -----
+  // Ficam no documento da campanha (campanhaAtual.caracCasa), escritas só pelo mestre.
+  // O id sempre começa com "casa_". Cada ficha que tem uma guarda uma cópia
+  // (c.caracCasaCopia[id]), que vale fora da campanha ou se o mestre apagar a original.
+  // No banco o requisito vai como [{o:[{a,m}]}] (o Firestore não guarda lista dentro de lista).
+  function ehCaracCasa(id){ return /^casa_/.test(String(id||"")); }
+  function caracCasaLista(){ var l = campanhaAtual && campanhaAtual.caracCasa; return Array.isArray(l) ? l.filter(function(x){ return x && ehCaracCasa(x.id); }) : []; }
+  function caracCasaReqDe(r){
+    return (Array.isArray(r) ? r : []).map(function(g){
+      var alts = Array.isArray(g) ? g : (g && Array.isArray(g.o) ? g.o : []);
+      return alts.map(function(a){ return Array.isArray(a) ? [String(a[0]), +a[1]||1] : [String(a && a.a || ""), +(a && a.m)||1]; }).filter(function(a){ return a[0]; });
+    }).filter(function(g){ return g.length; });
+  }
+  function caracCasaReqParaBanco(r){ return caracCasaReqDe(r).map(function(g){ return { o:g.map(function(a){ return { a:a[0], m:a[1] }; }) }; }); }
+  function caracCasaModLimpo(m){
+    if(!m || typeof m !== "object") return null;
+    var x = {}, tem = false;
+    ["s","a","p","conv","keep"].forEach(function(k){ if(typeof m[k] === "number" && m[k]){ x[k] = m[k]; tem = true; } });
+    if(!tem) return null;
+    if(Array.isArray(m.inst) && m.inst.length) x.inst = m.inst.map(String);
+    if(Array.isArray(m.cp) && m.cp.length) x.cp = m.cp.map(String);
+    return x;
+  }
+  // Forma guardada no banco (lista da campanha e cópia na ficha). "para" só existe na lista.
+  function caracCasaGuardavel(d, comPara){
+    var x = { id:String(d.id), nome:String(d.nome||"").slice(0,80), custo:Math.max(0, Math.min(5, parseInt(d.custo,10)||0)),
+      resumo:String(d.resumo||"").slice(0,160), txt:String(d.txt||"").slice(0,2000), req:caracCasaReqParaBanco(d.req) };
+    var m = caracCasaModLimpo(d.mod); if(m) x.mod = m;
+    if(comPara) x.para = Array.isArray(d.para) ? d.para.filter(function(p){ return typeof p === "string"; }) : [];
+    return x;
+  }
+  // Forma usada pelo resto do site (igual às Características do livro).
+  function caracCasaDef(s){
+    var d = { id:s.id, nome:String(s.nome||""), custo:+s.custo||0, resumo:String(s.resumo||""), txt:String(s.txt||""), req:caracCasaReqDe(s.req), casa:true };
+    var m = caracCasaModLimpo(s.mod); if(m) d.mod = m;
+    return d;
+  }
+  function caracCasaVisivel(s, c){ var p = Array.isArray(s.para) ? s.para : []; return !p.length || !!(c && p.indexOf(c.id) > -1); }
+  function carDef(id, c){
+    var d = CARACTERISTICAS.filter(function(x){return x.id===id;})[0];
+    if(d || !ehCaracCasa(id)) return d;
+    var s = caracCasaLista().filter(function(x){ return x.id===id; })[0];
+    if(s) return caracCasaDef(s);
+    var fichas = [c || fichaAtual()].concat(loadChars());
+    for(var i=0;i<fichas.length;i++){ var f = fichas[i], cp = f && f.caracCasaCopia && f.caracCasaCopia[id]; if(cp) return caracCasaDef(cp); }
+    return undefined;
+  }
+  // Custo que conta no gasto de Experiência: 0 se o mestre deu sem gastar (c.caracGratis).
+  function caracCusto(c, id){ var d = carDef(id, c); if(!d) return 0; return (c && c.caracGratis && c.caracGratis[id]) ? 0 : d.custo; }
+  function caracMod(id, c){ if(CARAC_MODS[id]) return CARAC_MODS[id]; var d = ehCaracCasa(id) ? carDef(id, c) : null; return d && d.mod ? d.mod : null; }
+  // Livro + as da campanha que valem para esta ficha.
+  function caracDisponiveis(c){
+    return CARACTERISTICAS.filter(function(d){ return !d.soCriacao; })
+      .concat(caracCasaLista().filter(function(s){ return caracCasaVisivel(s, c); }).map(caracCasaDef));
+  }
+  function sincCopiasCasa(c){
+    if(!c) return;
+    var ids = (c.caracComp||[]).filter(ehCaracCasa), antes = c.caracCasaCopia || {}, novo = {};
+    ids.forEach(function(id){
+      var s = caracCasaLista().filter(function(x){ return x.id===id; })[0];
+      var cp = s ? caracCasaGuardavel(s, false) : antes[id];
+      if(cp) novo[id] = cp;
+    });
+    if(ids.length || c.caracCasaCopia) c.caracCasaCopia = novo;
+    if(c.caracGratis) Object.keys(c.caracGratis).forEach(function(id){ if(!temCarac(c, id)) delete c.caracGratis[id]; });
+  }
 
   // Pontos de Experiência gastos (pág. 83): Características + aumentos de Conhecimento/Prática.
   function caracPontosGastos(c){
@@ -6384,8 +6470,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
       t += custoAumento(atual, c.caracAumentos[k]);
     });
     (c.caracComp||[]).forEach(function(id){
-      var def = CARACTERISTICAS.filter(function(x){return x.id===id;})[0];
-      if(def) t += def.custo;
+      t += caracCusto(c, id);
     });
     return t;
   }
@@ -8568,6 +8653,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
           if(c.ehNpc){ c.donoUid = null; c.donoEmail = null; c.donoNome = null; }
           // Etapa H: ficha criada na tela inicial = ficha-base da conta, fora de campanha.
           if(modoBase){ c.ehNpc = false; c.ehBase = true; c.campanhas = []; c.baseCriadaEm = c.atualizadoEm; c.criadaForaDeCampanha = true; }
+          sincCopiasCasa(c);
           var list = loadChars(); list.push(c);
           if(caps.mode === "mesa") marcarCharSujo(c.id);
           saveChars(list);
@@ -8584,7 +8670,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
   // Característica marcada sem cumprir o requisito: bloqueia sempre (criação, refazer
   // e edição livre do Assimilador). Devolve a mensagem ou "" se estiver tudo certo.
   function caracSemRequisitoMsg(c){
-    var semReq = (c.caracComp||[]).map(function(id){ return CARACTERISTICAS.filter(function(x){return x.id===id;})[0]; })
+    var semReq = (c.caracComp||[]).map(function(id){ return carDef(id, c); })
       .filter(function(d){ return d && !reqAtendido(c, d); });
     if(!semReq.length) return "";
     return '"'+semReq[0].nome+'" pede '+reqFaltando(c, semReq[0])+'. Desmarque ou ajuste os valores.';
@@ -8648,7 +8734,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
     if(livresInst < vals.instintoLivres) out.push((vals.instintoLivres-livresInst)+" ponto(s) de Instinto");
     var cpG = conhPratPontosGastos(c);
     if(cpG < vals.cpPontos) out.push((vals.cpPontos-cpG)+" ponto(s) de Conhecimentos e Práticas");
-    var semEscolha = (c.caracComp||[]).map(function(id){ return CARACTERISTICAS.filter(function(x){return x.id===id;})[0]; })
+    var semEscolha = (c.caracComp||[]).map(function(id){ return carDef(id, c); })
       .filter(function(d){ return d && d.escolha && !((c.caracEscolhas||{})[d.id]); });
     semEscolha.forEach(function(d){ out.push('sentido de "'+d.nome+'"'); });
     if(c.equip && (c.equip.traits||[]).length && vazio(c.equip.nome)) out.push("nome do Artefato");
@@ -8938,6 +9024,18 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
         });
         html += '</div>';
       });
+      var casa = caracCasaLista().filter(function(s){ return caracCasaVisivel(s, c) || c.caracComp.indexOf(s.id) > -1; }).map(caracCasaDef);
+      if(casa.length){
+        html += '<h3 style="margin:16px 0 8px">Características da campanha</h3><div class="trait-list">';
+        casa.forEach(function(t){
+          var checked = c.caracComp.indexOf(t.id) > -1, ok = reqAtendido(c, t);
+          html += '<label class="trait'+(checked?" checked":"")+'"'+(!ok&&!checked?' style="opacity:.55"':'')+'><input type="checkbox" data-carac="'+esc(t.id)+'" '+(checked?"checked":"")+((!ok&&!checked)?" disabled":"")+'>' +
+            '<span class="cost">'+t.custo+'</span><span class="txt"><b>'+esc(t.nome)+'</b>' +
+            '<span class="hint" style="display:block;margin:1px 0 3px;'+(ok?'':'color:var(--danger)')+'">'+esc(reqTexto(t))+(ok?'':' — falta '+esc(reqFaltando(c, t)))+'</span>' +
+            '<span>'+iconizarTexto(esc(t.txt))+'</span></span></label>';
+        });
+        html += '</div>';
+      }
       return html;
     }
     if(step === 6){
@@ -9090,6 +9188,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
   function getChar(id){ return loadChars().filter(function(c){return c.id===id;})[0]; }
   function updateChar(c){
     if(!podeEditar()) return;
+    sincCopiasCasa(c);
     c.atualizadoEm = new Date().toISOString();
     var list = loadChars();
     var idx = list.findIndex(function(x){return x.id===c.id;});
@@ -9290,7 +9389,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
     // Caracteristicas
     // Cada Característica é uma linha (nome, custo e o resumo de uma linha); o texto
     // inteiro abre na caixa ao lado (ver CAIXAS.carac).
-    var caracDetalhes = c.caracComp.map(function(id){ return CARACTERISTICAS.filter(function(x){return x.id===id;})[0]; }).filter(Boolean);
+    var caracDetalhes = c.caracComp.map(function(id){ return carDef(id, c); }).filter(Boolean);
     var caracBody;
     if(caracDetalhes.length){
       caracBody = '<div class="lx-lista">' + caracDetalhes.map(function(d){
@@ -9972,6 +10071,17 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
     var pend = Math.max(1, c.testesAssimPendentes || 0);
     return clamp(nivelAssimAtual(c) - (pend - 1), 0, 10);
   }
+  // Proteção (29/11/2026, a Comunhão da Gaia): o mestre liga na ficha, para os próximos
+  // N Testes de Assimilação, "metade" ou "total" das Pressões tiradas não contam. As que
+  // não contam não entram no pool (não compram Inoportuna) nem somam para a perda.
+  // Metade: descarta a metade arredondada para cima (a favor do jogador).
+  function protecaoAssimAtiva(c){
+    var p = c && c.assimProtecao;
+    if(!p || (p.modo !== "metade" && p.modo !== "total")) return null;
+    var n = parseInt(p.restantes, 10);
+    return n > 0 ? { modo:p.modo, restantes:n } : null;
+  }
+  function protecaoAssimTexto(p){ return (p.modo === "total" ? "Nenhuma Pressão conta" : "Metade das Pressões não conta") + (p.restantes > 1 ? " · próximos "+p.restantes+" testes" : " · próximo teste"); }
   function iniciarTesteAssimilacao(c){
     var e = nivelDoProximoTesteAssim(c);
     var dados = [rollDie(10)];
@@ -9979,14 +10089,21 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
     var totS = sum(dados.map(function(d){return d.s;}));
     var totA = sum(dados.map(function(d){return d.a;}));
     var totP = sum(dados.map(function(d){return d.p;}));
-    var cartas = { F: sortearCartas("F", totS), G: sortearCartas("G", totA), H: sortearCartas("H", totP) };
-    c.assimTesteAtual = { e:e, dados:dados, sPool:totS, aPool:totA, pPool:totP, cartas:cartas, ts:new Date().toISOString() };
+    var prot = protecaoAssimAtiva(c), descartadas = 0;
+    if(prot){
+      descartadas = prot.modo === "total" ? totP : Math.ceil(totP / 2);
+      c.assimProtecao = prot.restantes > 1 ? { modo:prot.modo, restantes:prot.restantes - 1 } : null;
+    }
+    var pConta = totP - descartadas;
+    var cartas = { F: sortearCartas("F", totS), G: sortearCartas("G", totA), H: sortearCartas("H", pConta) };
+    c.assimTesteAtual = { e:e, dados:dados, sPool:totS, aPool:totA, pPool:pConta, cartas:cartas, ts:new Date().toISOString() };
+    if(prot){ c.assimTesteAtual.protecao = prot.modo; c.assimTesteAtual.pDescartadas = descartadas; }
     c.testesAssimPendentes = Math.max(0, (c.testesAssimPendentes||0) - 1);
     // Pág. 124: Inoportunas anteriores + Pressões mantidas nesta rolagem (todas) >= 10 = perda.
     var acum = pressaoInoportunas(c);
     c.assimTesteAtual.pressaoAntes = acum;
-    if(!c.assimPerdido && acum + totP >= 10){
-      marcarPerdido(c, { tipo:"teste", acumulada:acum, noTeste:totP, em:c.assimTesteAtual.ts });
+    if(!c.assimPerdido && acum + pConta >= 10){
+      marcarPerdido(c, { tipo:"teste", acumulada:acum, noTeste:pConta, em:c.assimTesteAtual.ts });
     } else perdidoParaAssimilacao(c);
   }
   // ---------- TESTE DE ASSIMILAÇÃO: ANIMAÇÃO E HISTÓRICO ----------
@@ -9998,7 +10115,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
     var t = c.assimTesteAtual;
     return { tipo:"assim", charId:c.id, nomePersonagem:c.nomePersonagem, nomeJogador:c.nomeJogador, acampamento:c.acampamento,
       label:"Teste de Assimilação (1d10"+(t.e>0?" + "+t.e+"d12":"")+")",
-      resultado:t.sPool+" Suc · "+t.aPool+" Adap · "+t.pPool+" Press",
+      resultado:t.sPool+" Suc · "+t.aPool+" Adap · "+t.pPool+" Press"+(t.pDescartadas ? " ("+t.pDescartadas+" sem efeito)" : ""),
       totS:t.sPool, totA:t.aPool, totP:t.pPool,
       cartas:{ F:t.cartas.F.length, G:t.cartas.G.length, H:t.cartas.H.length },
       dados:t.dados.map(function(d){ return {sides:d.sides, face:d.face, s:d.s, a:d.a, p:d.p, kept:true}; }) };
@@ -10228,6 +10345,17 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
       '<span class="gm-compact-line" style="margin:0">Pressão acumulada (Assimilações Inoportunas): <b'+(pressao>=7?' style="color:var(--danger)"':'')+'>'+pressao+'</b> / 10'+(pressao>=7&&pressao<10?' <span class="badge-pill warn">atenção</span>':'')+'</span>' +
     '</div>';
 
+    if(!perdido && !naCriacao){
+      var protA = protecaoAssimAtiva(c);
+      if(temAcessoTotal()){
+        body += '<div class="assim-prot"><span>Proteção</span><select data-assimprot="modo" aria-label="Proteção no Teste de Assimilação">' +
+          [["","Desligada"],["metade","Metade das Pressões não conta"],["total","Nenhuma Pressão conta"]].map(function(o){ return '<option value="'+o[0]+'"'+((protA?protA.modo:"")===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('') +
+          '</select><select class="assim-prot-n" data-assimprot="n" aria-label="Quantos testes"'+(protA?'':' disabled')+'>' +
+          [1,2,3].map(function(n){ return '<option value="'+n+'"'+((protA?protA.restantes:1)===n?' selected':'')+'>'+n+' teste'+(n>1?'s':'')+'</option>'; }).join('') + '</select></div>';
+      } else if(protA){
+        body += '<div class="assim-prot"><span class="assim-prot-tag">'+esc(protecaoAssimTexto(protA))+'</span></div>';
+      }
+    }
     if(pendentes>0 && !perdido && !naCriacao){
       body += '<div class="card tight" style="border-color:var(--suscet);margin-top:10px"><p class="hint" style="margin:0">O Nível de Determinação caiu <b>'+pendentes+'</b> '+(pendentes===1?'vez':'vezes')+' sem o Teste de Assimilação correspondente ter sido rolado ainda.</p></div>';
     }
@@ -10270,7 +10398,8 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
       body += '<div class="card tight" style="margin-top:10px;border-color:var(--assim)">' +
         '<h3 style="margin-bottom:8px">Teste de Assimilação em andamento</h3>' +
         '<p class="hint">Dados rolados: '+pool.dados.map(function(d){ return 'd'+d.sides+':'+d.face; }).join(', ')+'</p>' +
-        (pool.pressaoAntes!=null ? '<p class="hint">Pressões para a perda: '+pool.pressaoAntes+' das Inoportunas + '+(pool.dados||[]).reduce(function(t,d){ return t+(d.p||0); },0)+' deste teste = <b>'+(pool.pressaoAntes+(pool.dados||[]).reduce(function(t,d){ return t+(d.p||0); },0))+'</b> / 10</p>' : '') +
+        (pool.pDescartadas ? '<p class="hint"><span class="assim-prot-tag">Proteção</span> '+pool.pDescartadas+' Pressão'+(pool.pDescartadas>1?'ões':'')+' deste teste '+(pool.pDescartadas>1?'não contam':'não conta')+'.</p>' : '') +
+        (pool.pressaoAntes!=null ? (function(){ var pt = (pool.dados||[]).reduce(function(t,d){ return t+(d.p||0); },0) - (pool.pDescartadas||0); return '<p class="hint">Pressões para a perda: '+pool.pressaoAntes+' das Inoportunas + '+pt+' deste teste = <b>'+(pool.pressaoAntes+pt)+'</b> / 10</p>'; })() : '') +
         '<div class="budget ok"><span>Pool ainda disponível</span><span class="num">'+custoChipHtml("A".repeat(pool.sPool)+"B".repeat(pool.aPool)+"C".repeat(pool.pPool))+'</span></div>';
       MUT_CATS.filter(function(cat){ return cat!=="I"; }).forEach(function(cat){
         var idxs = pool.cartas[cat] || [];
@@ -10369,6 +10498,16 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
       if(!state.clarezaAberta) state.clarezaAberta = {};
       state.clarezaAberta[c.id] = !state.clarezaAberta[c.id];
       renderSheet();
+    });
+    app.querySelectorAll('[data-assimprot]').forEach(function(sel){
+      sel.addEventListener("change", function(){
+        if(!temAcessoTotal()) return;
+        var m = app.querySelector('[data-assimprot="modo"]'), n = app.querySelector('[data-assimprot="n"]');
+        var modo = m ? m.value : "", qt = n ? (parseInt(n.value, 10) || 1) : 1;
+        c.assimProtecao = modo ? { modo:modo, restantes:qt } : null;
+        updateChar(c);
+        renderSheet();
+      });
     });
     var clarezaNivel = app.querySelector('[data-action="assim-clareza-nivel"]');
     if(clarezaNivel) clarezaNivel.addEventListener("click", function(){
@@ -10548,13 +10687,18 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
       html += '<p class="hint" style="margin:0 0 6px">Compradas:</p>';
       html += (c.caracComp||[]).map(function(id){
         var d = carDef(id); if(!d) return '';
-        return '<div class="evol-item" style="margin-bottom:6px"><span><b>'+esc(d.nome)+'</b> · '+d.custo+' XP</span><button type="button" class="btn secondary evol-btn" data-evolremover="'+esc(id)+'">Remover · devolve '+d.custo+'</button></div>';
+        var cu = caracCusto(c, id);
+        return '<div class="evol-item" style="margin-bottom:6px"><span><b>'+esc(d.nome)+'</b> · '+(cu ? cu+' XP' : 'dada pelo Assimilador')+'</span><button type="button" class="btn secondary evol-btn" data-evolremover="'+esc(id)+'">'+(cu ? 'Remover · devolve '+cu : 'Remover')+'</button></div>';
       }).join('');
     }
-    var elegiveis = CARACTERISTICAS.filter(function(d){ return !d.soCriacao && !temCarac(c,d.id) && pedidas.indexOf(d.id)===-1 && reqAtendido(c,d); });
+    // As da campanha aparecem mesmo sem o requisito (travadas, com o que falta), para a mesa saber que existem.
+    var elegiveis = caracDisponiveis(c).filter(function(d){ return !temCarac(c,d.id) && pedidas.indexOf(d.id)===-1 && (d.casa || reqAtendido(c,d)); });
+    var opt = function(d){ var semReq = !reqAtendido(c,d); return '<option value="'+esc(d.id)+'"'+(semReq||(d.custo>saldo&&!gm)?" disabled":"")+'>'+esc(d.nome)+' · '+d.custo+' XP'+(semReq?' (falta '+esc(reqFaltando(c,d))+')':(d.custo>saldo?' (falta Experiência)':''))+'</option>'; };
+    var doLivro = elegiveis.filter(function(d){ return !d.casa; }), daCasa = elegiveis.filter(function(d){ return d.casa; });
     html += '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="evol-carac" style="flex:1 1 240px"><option value="">escolha uma Característica…</option>' +
-      elegiveis.map(function(d){ return '<option value="'+d.id+'"'+(d.custo>saldo?" disabled":"")+'>'+esc(d.nome)+' · '+d.custo+' XP'+(d.custo>saldo?' (falta Experiência)':'')+'</option>'; }).join('') +
-      '</select><button type="button" class="btn accent" data-evolpedir>'+(gm?'Conceder':'Pedir ao Assimilador')+'</button></div>' +
+      (daCasa.length ? '<optgroup label="Da campanha">'+daCasa.map(opt).join('')+'</optgroup><optgroup label="Do livro">'+doLivro.map(opt).join('')+'</optgroup>' : doLivro.map(opt).join('')) +
+      '</select><button type="button" class="btn accent" data-evolpedir>'+(gm?'Conceder':'Pedir ao Assimilador')+'</button>' +
+      (gm ? '<button type="button" class="btn secondary" data-evoldar>Dar de graça</button>' : '') + '</div>' +
       '<div id="evol-carac-prev" class="carac-prev" aria-live="polite" hidden></div>';
     return html;
   }
@@ -10651,8 +10795,9 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
     var pedir = app.querySelector('[data-evolpedir]');
     if(pedir) pedir.addEventListener("click", function(){
       var sel = app.querySelector('#evol-carac'); var id = sel ? sel.value : "";
-      var d = carDef(id); if(!d) return;
+      var d = carDef(id, c); if(!d) return;
       if(temAcessoTotal()){
+        if(xpSaldo(c) < d.custo){ avisar('Falta Experiência para "'+d.nome+'". Para dar sem gastar, use Dar de graça.'); return; }
         askConfirm('Conceder "'+d.nome+'" pra '+(c.nomePersonagem||"este personagem")+', gastando '+d.custo+' de Experiência?', function(){
           if(xpSaldo(c) < d.custo) return;
           c.caracComp.push(id); salvar();
@@ -10661,9 +10806,24 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
         c.caracPedidas = (c.caracPedidas||[]).concat([id]); salvar();
       }
     });
+    var dar = app.querySelector('[data-evoldar]');
+    if(dar) dar.addEventListener("click", function(){
+      if(!temAcessoTotal()) return;
+      var sel = app.querySelector('#evol-carac'); var id = sel ? sel.value : "";
+      var d = carDef(id, c); if(!d) return;
+      askConfirm('Dar "'+d.nome+'" pra '+(c.nomePersonagem||"este personagem")+' sem gastar Experiência?', function(){
+        if(!temCarac(c,id)) c.caracComp.push(id);
+        c.caracGratis = Object.assign({}, c.caracGratis||{}); c.caracGratis[id] = true;
+        c.caracPedidas = (c.caracPedidas||[]).filter(function(x){ return x!==id; });
+        var x = c.xp || {}; x.historico = (x.historico||[]).concat([{ qtd:0, motivo:'Característica dada sem gastar Experiência: '+d.nome, ts:new Date().toISOString() }]);
+        if(x.recebida == null) x.recebida = 0;
+        c.xp = x;
+        salvar();
+      });
+    });
     app.querySelectorAll('[data-evolaprovar]').forEach(function(btn){
       btn.addEventListener("click", function(){
-        var id = btn.getAttribute("data-evolaprovar"), d = carDef(id);
+        var id = btn.getAttribute("data-evolaprovar"), d = carDef(id, c);
         if(!d || xpSaldo(c) < d.custo) return;
         c.caracPedidas = (c.caracPedidas||[]).filter(function(x){ return x!==id; });
         if(!temCarac(c,id)) c.caracComp.push(id);
@@ -10901,12 +11061,12 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
   // Caixa da Característica: "Testar com ela" liga a etiqueta dela (CARAC_MODS) no
   // cartão Testar; o próprio jogador escolhe o Instinto e o Conhecimento/Prática.
   function caracTestesHtml(c, id){
-    if(!c || state.view !== "sheet" || state.sheetEditing || (c.caracComp||[]).indexOf(id) < 0 || !CARAC_MODS[id]) return '';
+    if(!c || state.view !== "sheet" || state.sheetEditing || (c.caracComp||[]).indexOf(id) < 0 || !caracMod(id, c)) return '';
     return '<div class="cx-testes"><button type="button" class="btn accent" data-caractest="'+esc(id)+'">Testar com ela</button></div>';
   }
   // Onde a etiqueta vale (quando a Característica é só de um Instinto/Conhecimento/Prática).
   function caracOndeVale(id){
-    var ef = CARAC_MODS[id]; if(!ef) return "";
+    var ef = caracMod(id); if(!ef) return "";
     var nomes = (ef.inst||[]).map(function(k){ return tstNome(INSTINTOS, k); }).concat((ef.cp||[]).map(function(k){ return tstNome(CONH_PRAT, k); }));
     return nomes.length ? nomes.join(" ou ") : "";
   }
@@ -10971,7 +11131,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
     if(nivel === 4 || nivel === 3) out.push({ id:"saude", nome:NIVEIS_SAUDE[nivel], fonte:"Saúde", texto:PENALIDADE_SAUDE[nivel], s:-1, auto:true });
     else if(nivel === 2) out.push({ id:"saude", nome:NIVEIS_SAUDE[nivel], fonte:"Saúde", texto:PENALIDADE_SAUDE[nivel], s:-2, auto:true });
     (c.caracComp||[]).forEach(function(id){
-      var ef = CARAC_MODS[id], d = carDef(id);
+      var ef = caracMod(id, c), d = carDef(id, c);
       if(!ef || !d) return;
       var m = { id:"c:"+id, nome:d.nome.replace("[Sentido]", (c.caracEscolhas && c.caracEscolhas[id]) ? String(c.caracEscolhas[id]).replace(/^./, function(x){ return x.toUpperCase(); }) : "Sentido"),
         fonte:"Característica", texto:d.txt, auto:false, inst:ef.inst||null, cp:ef.cp||null };
@@ -11159,7 +11319,8 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
       var e = nivelDoProximoTesteAssim(c);
       var pilha = '1d10'+(e>0?' + '+e+'d12':'');
       h += '<span class="tst-assim-t">Teste de Assimilação'+(pend>0?' <span class="badge-pill warn">'+pend+' pendente'+(pend>1?'s':'')+'</span>':'')+'</span>' +
-          '<button type="button" class="btn '+(pend>0?'accent':'secondary')+'" data-action="assim-testar">Nível '+e+' · '+pilha+'</button>';
+          '<button type="button" class="btn '+(pend>0?'accent':'secondary')+'" data-action="assim-testar">Nível '+e+' · '+pilha+'</button>' +
+          (protecaoAssimAtiva(c) ? '<span class="assim-prot-tag">'+esc(protecaoAssimTexto(protecaoAssimAtiva(c)))+'</span>' : '');
     }
     return h + '</div>';
   }
@@ -11376,10 +11537,10 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
       if(o.cp) t.cpKey = o.cp;
       if(t.agir && o.inst && !o.cp) t.instinto2Key = t.instinto2Key || o.inst;
       if(o.carac){
-        var d = carDef(o.carac);
+        var d = carDef(o.carac, c);
         t.mods = t.mods || {};
         if(t.origem && t.origem.mod && t.origem.mod !== "c:"+o.carac) delete t.mods[t.origem.mod];
-        var temMod = !!CARAC_MODS[o.carac];
+        var temMod = !!caracMod(o.carac, c);
         if(temMod) t.mods["c:"+o.carac] = true;
         t.origem = { tipo:"carac", id:o.carac, nome:d ? d.nome.replace("[Sentido]", (c.caracEscolhas && c.caracEscolhas[o.carac]) ? String(c.caracEscolhas[o.carac]).replace(/^./, function(x){ return x.toUpperCase(); }) : "Sentido") : o.carac, mod: temMod ? "c:"+o.carac : null };
       }
@@ -11752,7 +11913,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
   function attrCaracChipsHtml(ids){
     if(!ids || !ids.length) return '<p class="hint" style="margin:4px 0 0">Nenhuma característica única.</p>';
     return '<div class="gm-carac-list">' + ids.map(function(id){
-      var d = CARACTERISTICAS.filter(function(x){return x.id===id;})[0];
+      var d = carDef(id);
       if(!d) return '<span class="gm-carac-chip">'+esc(id)+'</span>';
       return '<span class="gm-carac-chip" title="'+esc(d.txt)+'"><b>'+esc(d.nome)+'</b><span class="cost">'+d.custo+'pt</span></span>';
     }).join('') + '</div>';
@@ -12661,6 +12822,173 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
     });
   }
 
+  // ----- Painel: Características da campanha (homebrew, 29/11/2026) -----
+  // O mestre cria, edita e apaga. Cada uma pode valer para todas as fichas ou só para
+  // algumas ("para"). O efeito no teste é opcional e usa as mesmas etiquetas das do livro.
+  var CC_EFEITOS = [["","Nenhum"],["s","+1 Sucesso"],["conv","Adaptação vira Sucesso"],["p","Anula uma Pressão"],["keep","Mantém 1 dado a mais"]];
+  function ccAtributosOpts(sel, vazio){
+    var g = function(rot, lista){ return '<optgroup label="'+rot+'">'+lista.map(function(x){ return '<option value="'+x[0]+'"'+(sel===x[0]?" selected":"")+'>'+esc(x[1])+'</option>'; }).join('')+'</optgroup>'; };
+    return '<option value="">'+vazio+'</option>' + g("Instintos", INSTINTOS) + g("Conhecimentos", CONHECIMENTOS) + g("Práticas", PRATICAS) +
+      '<option value="assimilacao"'+(sel==="assimilacao"?" selected":"")+'>Assimilação</option>';
+  }
+  function ccMinOpts(sel){ var h = ''; for(var v=1; v<=6; v++) h += '<option value="'+v+'"'+(sel===v?" selected":"")+'>'+v+'</option>'; return h; }
+  function ccParaTexto(s){
+    var p = Array.isArray(s.para) ? s.para : [];
+    if(!p.length) return "Todas as fichas";
+    var nomes = p.map(function(id){ var f = getChar(id); return f ? (f.nomePersonagem || "Sem nome") : null; }).filter(Boolean);
+    return nomes.length ? "Só " + nomes.join(", ") : "Nenhuma ficha da mesa";
+  }
+  function ccEfeitoTexto(m){
+    if(!m) return "";
+    var ef = CC_EFEITOS.filter(function(e){ return e[0] && m[e[0]]; })[0];
+    if(!ef) return "";
+    var onde = (m.inst||[]).concat(m.cp||[]).map(nomeAtributo);
+    return ef[1] + (onde.length ? " em " + onde.join(" ou ") : "");
+  }
+  function ccNova(){ return { id:"", nome:"", custo:2, resumo:"", txt:"", req:[], para:[], mod:null }; }
+  function gmCaracCasaHtml(){
+    if(!campanhaAtual || !ehMestre()) return "";
+    var lista = caracCasaLista();
+    var body = '<div id="gm-caraccasa">';
+    if(state.caracCasaEdit){ body += ccEditorHtml(state.caracCasaEdit); }
+    else {
+      body += '<div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 8px">' +
+        '<button type="button" class="btn accent doc-btn" data-ccnova="1">+ Nova característica</button>' +
+        '<button type="button" class="btn secondary doc-btn" data-cccolar="1">Colar código</button></div>';
+      if(state.caracCasaColar) body += '<div class="field" style="margin:0 0 10px"><label>Código</label><textarea id="cc-colar" style="min-height:120px" placeholder="{ &quot;tipo&quot;: &quot;caracteristicas-assimilacao&quot;, ... }"></textarea>' +
+        '<div class="btn-row" style="justify-content:flex-start;gap:8px"><button type="button" class="btn accent doc-btn" data-cccolarok="1">Importar</button><button type="button" class="btn secondary doc-btn" data-cccolarcancel="1">Cancelar</button></div></div>';
+      if(!lista.length) body += '<p class="hint">Nenhuma característica criada.</p>';
+      else body += '<div class="cc-lista">' + lista.map(function(s){
+        var d = caracCasaDef(s), ef = ccEfeitoTexto(d.mod);
+        return '<div class="cc-item"><div class="cc-top"><b>'+esc(d.nome||"Sem nome")+'</b><span class="lx-sel forte">'+d.custo+' pt</span></div>' +
+          '<p class="hint">'+esc(ccParaTexto(s))+' · '+esc(reqTexto(d))+(ef ? ' · '+esc(ef) : '')+'</p>' +
+          (d.resumo ? '<p>'+esc(d.resumo)+'</p>' : '') +
+          '<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn secondary doc-btn" data-ccedit="'+esc(s.id)+'">Editar</button><button type="button" class="btn secondary doc-btn" data-ccdel="'+esc(s.id)+'">Apagar</button></div></div>';
+      }).join('') + '</div>';
+    }
+    return sectionCard("gmcaraccasa", "Características da campanha", body + '</div>');
+  }
+  function ccEditorHtml(d){
+    var req = caracCasaReqDe(d.req), m = caracCasaModLimpo(d.mod) || {};
+    var efSel = (CC_EFEITOS.filter(function(e){ return e[0] && m[e[0]]; })[0] || [""])[0];
+    var ondeSel = (m.inst && m.inst[0]) || (m.cp && m.cp[0]) || "";
+    var para = Array.isArray(d.para) ? d.para : [];
+    var fichas = loadChars();
+    var reqLinha = function(i){
+      var g = req[i] || [], a = g[0] || ["", 1], b = g[1] || ["", 1];
+      return '<div class="cc-req"><span class="cc-alt"><select data-ccreq="'+i+'a">'+ccAtributosOpts(a[0], "requisito…")+'</select><select class="cc-min" data-ccreq="'+i+'am">'+ccMinOpts(a[1])+'</select></span>' +
+        '<span class="hint">ou</span><span class="cc-alt"><select data-ccreq="'+i+'b">'+ccAtributosOpts(b[0], "—")+'</select><select class="cc-min" data-ccreq="'+i+'bm">'+ccMinOpts(b[1])+'</select></span></div>';
+    };
+    return '<div class="card tight cc-ed">' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><div class="field" style="flex:1 1 220px"><label>Nome</label><input type="text" id="cc-nome" maxlength="80" value="'+esc(d.nome||"")+'"></div>' +
+      '<div class="field" style="flex:0 0 90px"><label>Custo</label><select id="cc-custo">'+[0,1,2,3,4,5].map(function(v){ return '<option value="'+v+'"'+((+d.custo||0)===v?" selected":"")+'>'+v+' pt</option>'; }).join('')+'</select></div></div>' +
+      '<div class="field"><label>Resumo</label><input type="text" id="cc-resumo" maxlength="160" value="'+esc(d.resumo||"")+'"></div>' +
+      '<div class="field"><label>Efeito</label><textarea id="cc-txt" style="min-height:90px">'+esc(d.txt||"")+'</textarea></div>' +
+      '<div class="field"><label>Requisitos</label>'+reqLinha(0)+reqLinha(1)+'</div>' +
+      '<div class="field"><label>Para</label><div class="cc-para"><label><input type="checkbox" id="cc-todas"'+(para.length?'':' checked')+'> Todas as fichas</label>' +
+        fichas.map(function(f){ return '<label><input type="checkbox" data-ccpara="'+esc(f.id)+'"'+(para.indexOf(f.id)>-1?' checked':'')+(para.length?'':' disabled')+'> '+esc(f.nomePersonagem||"Sem nome")+'</label>'; }).join('') + '</div></div>' +
+      '<div class="field"><label>No cartão Testar</label><div class="cc-ef"><select id="cc-ef">'+CC_EFEITOS.map(function(e){ return '<option value="'+e[0]+'"'+(efSel===e[0]?" selected":"")+'>'+e[1]+'</option>'; }).join('')+'</select>' +
+        '<select id="cc-onde"'+(efSel?'':' disabled')+'>'+ccAtributosOpts(ondeSel, "em qualquer teste").replace('<option value="assimilacao"'+(ondeSel==="assimilacao"?" selected":"")+'>Assimilação</option>', '')+'</select></div></div>' +
+      '<div class="btn-row" style="justify-content:flex-start;gap:8px"><button type="button" class="btn accent" data-ccsalvar="1">Salvar</button><button type="button" class="btn secondary" data-cccancelar="1">Cancelar</button></div>' +
+    '</div>';
+  }
+  function ccLerEditor(raiz, d){
+    var v = function(sel){ var el = raiz.querySelector(sel); return el ? el.value : ""; };
+    var req = [0,1].map(function(i){
+      var g = [];
+      ["a","b"].forEach(function(k){ var at = v('[data-ccreq="'+i+k+'"]'); if(at) g.push([at, parseInt(v('[data-ccreq="'+i+k+'m"]'),10)||1]); });
+      return g;
+    }).filter(function(g){ return g.length; });
+    var todas = raiz.querySelector('#cc-todas');
+    var para = (todas && todas.checked) ? [] : Array.prototype.map.call(raiz.querySelectorAll('[data-ccpara]:checked'), function(el){ return el.getAttribute("data-ccpara"); });
+    var ef = v('#cc-ef'), onde = v('#cc-onde'), mod = null;
+    if(ef){
+      mod = {}; mod[ef] = ef === "p" ? -1 : 1;
+      if(onde){ if(INSTINTOS.some(function(x){ return x[0]===onde; })) mod.inst = [onde]; else mod.cp = [onde]; }
+    }
+    return { id:d.id, nome:v('#cc-nome').trim(), custo:parseInt(v('#cc-custo'),10)||0, resumo:v('#cc-resumo').trim(), txt:v('#cc-txt').trim(), req:req, para:para, mod:mod };
+  }
+  function ccNovoId(nome){
+    var base = "casa_" + (String(nome||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,40) || "carac");
+    var usados = caracCasaLista().map(function(x){ return x.id; }), id = base, n = 2;
+    while(usados.indexOf(id) > -1) id = base + "_" + (n++);
+    return id;
+  }
+  // Grava a lista inteira no documento da campanha (só o mestre).
+  function ccGravar(lista, rerender, okMsg){
+    if(!campanhaAtual || !ehMestre()) return;
+    var limpa = lista.map(function(s){ return caracCasaGuardavel(s, true); });
+    var antes = campanhaAtual.caracCasa;
+    campanhaAtual.caracCasa = limpa;
+    rerender();
+    if(!FB) return;
+    FB.escrever([{ tipo:"update", col:"/campanhas", id:campanhaAtual.id, data:{ caracCasa: paraFirestore(limpa) } }])
+      .then(function(){ if(okMsg) avisar(okMsg, "ok"); })
+      .catch(function(e){ console.error("[Pangea] características da campanha", e); if(campanhaAtual) campanhaAtual.caracCasa = antes; rerender(); avisar("Não deu pra salvar: " + ((e && (e.code || e.message)) || "erro desconhecido") + "."); });
+  }
+  // Colar código: { tipo:"caracteristicas-assimilacao", caracteristicas:[...] } ou a lista pura.
+  // Cada uma pode trazer "para" (ids) ou "paraNomes" (nomes dos personagens da mesa).
+  function ccImportar(texto, rerender){
+    var lista = lerListaArquivo(texto, "caracteristicas-assimilacao", "caracteristicas", "características", true); if(!lista) return;
+    var fichas = loadChars();
+    var porNome = function(n){ n = String(n||"").trim().toLowerCase(); var f = fichas.filter(function(x){ return String(x.nomePersonagem||"").trim().toLowerCase() === n; })[0]; return f ? f.id : null; };
+    var validas = lista.filter(function(o){ return o && typeof o === "object" && String(o.nome||"").trim(); });
+    if(!validas.length){ avisar("Não achei características com nome nesse código."); return; }
+    var semFicha = [];
+    var novas = validas.map(function(o){
+      var para = Array.isArray(o.para) ? o.para.slice() : [];
+      (Array.isArray(o.paraNomes) ? o.paraNomes : []).forEach(function(n){ var id = porNome(n); if(id){ if(para.indexOf(id) < 0) para.push(id); } else semFicha.push(n); });
+      return { id:(ehCaracCasa(o.id) && /^casa_[a-z0-9_-]{1,60}$/.test(o.id)) ? o.id : "", nome:String(o.nome).trim(), custo:o.custo, resumo:o.resumo, txt:o.txt, req:o.req, para:para, mod:o.mod };
+    });
+    var atual = caracCasaLista().slice();
+    var repetidas = novas.filter(function(n){ return n.id && atual.some(function(x){ return x.id === n.id; }); }).length;
+    askConfirm("Importar "+novas.length+" característica"+(novas.length>1?"s":"")+" para "+((campanhaAtual && campanhaAtual.nome) || "esta campanha")+"?" +
+      (repetidas ? "\n\n"+repetidas+" já existe"+(repetidas>1?"m e serão substituídas.":" e será substituída.") : "") +
+      (semFicha.length ? "\n\nSem ficha com esse nome: "+semFicha.join(", ")+". Essas ficam para todas as fichas se não tiverem outra." : ""), function(){
+      novas.forEach(function(n){
+        if(!n.id) n.id = ccNovoId(n.nome);
+        var i = atual.findIndex(function(x){ return x.id === n.id; });
+        if(i > -1) atual[i] = n; else atual.push(n);
+      });
+      state.caracCasaColar = false;
+      ccGravar(atual, rerender, novas.length+" característica"+(novas.length>1?"s importadas":" importada")+".");
+    });
+  }
+  function bindGmCaracCasa(rerender){
+    var raiz = app.querySelector("#gm-caraccasa"); if(!raiz) return;
+    function on(sel, ev, fn){ raiz.querySelectorAll(sel).forEach(function(el){ el.addEventListener(ev, function(e){ fn(el, e); }); }); }
+    on("[data-ccnova]", "click", function(){ state.caracCasaEdit = ccNova(); state.caracCasaColar = false; rerender(); });
+    on("[data-cccolar]", "click", function(){ state.caracCasaColar = !state.caracCasaColar; rerender(); });
+    on("[data-cccolarcancel]", "click", function(){ state.caracCasaColar = false; rerender(); });
+    on("[data-cccolarok]", "click", function(){ var ta = raiz.querySelector("#cc-colar"); var t = ta ? ta.value.trim() : ""; if(t) ccImportar(t, rerender); });
+    on("[data-ccedit]", "click", function(el){
+      var s = caracCasaLista().filter(function(x){ return x.id === el.getAttribute("data-ccedit"); })[0]; if(!s) return;
+      var d = caracCasaDef(s); d.para = Array.isArray(s.para) ? s.para.slice() : [];
+      state.caracCasaEdit = d; rerender();
+    });
+    on("[data-ccdel]", "click", function(el){
+      var id = el.getAttribute("data-ccdel"), s = caracCasaLista().filter(function(x){ return x.id === id; })[0]; if(!s) return;
+      var com = loadChars().filter(function(f){ return temCarac(f, id); }).map(function(f){ return f.nomePersonagem || "Sem nome"; });
+      askConfirm('Apagar "'+(s.nome||"esta característica")+'" da campanha?'+(com.length ? "\n\n"+com.join(", ")+(com.length>1?" continuam":" continua")+" com ela na ficha." : ""), function(){
+        ccGravar(caracCasaLista().filter(function(x){ return x.id !== id; }), rerender, "Característica apagada.");
+      });
+    });
+    // Guarda o que já foi escolhido no editor, para uma atualização ao vivo não apagar.
+    on(".cc-ed input, .cc-ed select, .cc-ed textarea", "change", function(){ if(state.caracCasaEdit) state.caracCasaEdit = ccLerEditor(raiz, state.caracCasaEdit); });
+    on(".cc-ed input[type=text], .cc-ed textarea", "input", function(){ if(state.caracCasaEdit) state.caracCasaEdit = ccLerEditor(raiz, state.caracCasaEdit); });
+    on("#cc-todas", "change", function(el){ raiz.querySelectorAll("[data-ccpara]").forEach(function(c){ c.disabled = el.checked; }); });
+    on("#cc-ef", "change", function(el){ var o = raiz.querySelector("#cc-onde"); if(o) o.disabled = !el.value; });
+    on("[data-cccancelar]", "click", function(){ state.caracCasaEdit = null; rerender(); });
+    on("[data-ccsalvar]", "click", function(){
+      var d = ccLerEditor(raiz, state.caracCasaEdit || ccNova());
+      if(!d.nome){ avisar("Dê um nome à característica."); var n = raiz.querySelector("#cc-nome"); if(n) n.focus(); return; }
+      if(!d.id) d.id = ccNovoId(d.nome);
+      var atual = caracCasaLista().slice(), i = atual.findIndex(function(x){ return x.id === d.id; });
+      if(i > -1) atual[i] = d; else atual.push(d);
+      state.caracCasaEdit = null;
+      ccGravar(atual, rerender, "Característica salva.");
+    });
+  }
   function gmBestiarioHtml(){
     var encs = encontrosLista();
     var body = '<div id="gm-bestiario">';
@@ -13383,7 +13711,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
       if(fim && fim > base) l.push({ tipo:"Instinto", k:"inst", id:i[0], niveis:fim-base, nome:i[1]+' '+base+' → '+fim, custo:custoAumentoInstinto(base, fim) });
     });
     (c.caracComp||[]).forEach(function(id){
-      var d = carDef(id); if(d) l.push({ tipo:"Característica", k:"carac", id:id, niveis:1, nome:d.nome, custo:d.custo });
+      var d = carDef(id, c); if(d) l.push({ tipo:"Característica", k:"carac", id:id, niveis:1, nome:d.nome, custo:caracCusto(c, id) });
     });
     return l;
   }
@@ -13403,12 +13731,13 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
       pergunta = 'Voltar '+nomeAtributo(id)+' de '+atual+' para '+(atual-1)+' e devolver '+(mult*atual)+' de Experiência?';
       nota = 'Desfeito: '+nomeAtributo(id)+' '+atual+' → '+(atual-1)+' (devolveu '+(mult*atual)+')';
     } else if(k === "carac"){
-      var d = carDef(id); if(!d || !temCarac(c, id)) return null;
+      var d = carDef(id, c); if(!d || !temCarac(c, id)) return null;
       var compAntes = c.caracComp.slice(), temEsc = !!(c.caracEscolhas && Object.prototype.hasOwnProperty.call(c.caracEscolhas, id)), escAntes = temEsc ? c.caracEscolhas[id] : null;
-      aplicar = function(){ c.caracComp = c.caracComp.filter(function(x){ return x !== id; }); if(c.caracEscolhas) delete c.caracEscolhas[id]; };
-      reverter = function(){ c.caracComp = compAntes; if(temEsc) c.caracEscolhas[id] = escAntes; };
-      pergunta = 'Remover "'+d.nome+'" de '+(c.nomePersonagem||"este personagem")+' e devolver '+d.custo+' de Experiência?';
-      nota = 'Desfeito: removida a Característica '+d.nome+' (devolveu '+d.custo+')';
+      var custoD = caracCusto(c, id), gratisAntes = !!(c.caracGratis && c.caracGratis[id]);
+      aplicar = function(){ c.caracComp = c.caracComp.filter(function(x){ return x !== id; }); if(c.caracEscolhas) delete c.caracEscolhas[id]; if(c.caracGratis) delete c.caracGratis[id]; };
+      reverter = function(){ c.caracComp = compAntes; if(temEsc) c.caracEscolhas[id] = escAntes; if(gratisAntes){ c.caracGratis = c.caracGratis || {}; c.caracGratis[id] = true; } };
+      pergunta = 'Remover "'+d.nome+'" de '+(c.nomePersonagem||"este personagem")+(custoD ? ' e devolver '+custoD+' de Experiência?' : '? Ela foi dada sem gastar Experiência.');
+      nota = 'Desfeito: removida a Característica '+d.nome+(custoD ? ' (devolveu '+custoD+')' : '');
     } else return null;
     // Características que só valem com o que está sendo desfeito
     var valiam = (c.caracComp||[]).filter(function(x){ var dx = carDef(x); return dx && x !== id && reqAtendido(c, dx); });
@@ -13520,7 +13849,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
       btn.addEventListener("click", function(e){
         e.stopPropagation();
         if(!temAcessoTotal()) return;
-        var c = getChar(btn.getAttribute("data-gmxpaprovar")), id = btn.getAttribute("data-carac"), d = carDef(id);
+        var c = getChar(btn.getAttribute("data-gmxpaprovar")), id = btn.getAttribute("data-carac"), d = carDef(id, c);
         if(!c || !d) return;
         askConfirm('Aprovar "'+d.nome+'" pra '+(c.nomePersonagem||"este personagem")+', gastando '+d.custo+' de Experiência?', function(){
           if(xpSaldo(c) < d.custo) return;
@@ -13580,6 +13909,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
     html += tentarHtml("Configuração da campanha", gmConfigHtml);
     html += renderGmDryRoll();
     html += tentarHtml("Bestiário", gmBestiarioHtml);
+    html += tentarHtml("Características da campanha", gmCaracCasaHtml);
     html += renderGmConflitos();
     html += dobravel("gmxp", gmXpTodosHtml(roster));
     html += dobravel("gmdocs", gmDocsHtml(), !!state.docEdit);
@@ -13625,6 +13955,7 @@ textarea[data-notas]{ font-family:"Rabisco Fino",cursive; font-size:18px; line-h
     tentar("Configuração da campanha", function(){ bindGmConfig(renderGmMesa); });
     bindGmDryRoll();
     tentar("Bestiário", function(){ bindGmBestiario(renderGmMesa); });
+    tentar("Características da campanha", function(){ bindGmCaracCasa(renderGmMesa); });
     bindGmConflitos();
     bindGmXp();
     bindGmDocs(renderGmMesa);
